@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Live Asset Visit Tracking - GIS Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+
+    .dashboard {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+      background: white;
+      padding: 10px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      width: 250px;
+    }
+
+    .status {
+      font-size: 13px;
+      margin-top: 5px;
+    }
+
+    .completed { color: green; }
+    .inprogress { color: orange; }
+    .pending { color: red; }
+  </style>
+</head>
+<body>
+
+<div class="dashboard">
+  <h3>Live Inspection Dashboard</h3>
+  <div id="statusList"></div>
+</div>
+
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  // Initialize map
+  const map = L.map('map').setView([24.4539, 54.3773], 12); // Abu Dhabi sample
+
+  // Basemap
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  // Bridge / Culvert / Tunnel assets
+  const assets = [
+    { name: "Bridge A", lat: 24.46, lng: 54.37, status: "pending" },
+    { name: "Bridge B", lat: 24.44, lng: 54.39, status: "pending" },
+    { name: "Culvert C", lat: 24.42, lng: 54.36, status: "pending" },
+    { name: "Tunnel D", lat: 24.45, lng: 54.35, status: "pending" }
+  ];
+
+  // Create markers for assets
+  const markers = assets.map(asset => {
+    const marker = L.circleMarker([asset.lat, asset.lng], {
+      radius: 10,
+      color: 'red',
+      fillOpacity: 0.8
+    }).addTo(map);
+
+    marker.bindPopup(asset.name);
+    asset.marker = marker;
+    return asset;
+  });
+
+  // Inspector (live tracking marker)
+  const inspector = L.marker([24.47, 54.36], {
+    icon: L.icon({
+      iconUrl: "https://cdn-icons-png.flaticon.com/512/64/64113.png",
+      iconSize: [30, 30]
+    })
+  }).addTo(map);
+
+  let index = 0;
+
+  function updateDashboard() {
+    let html = "";
+    assets.forEach(a => {
+      html += `<div class='status ${a.status}'>${a.name} → ${a.status.toUpperCase()}</div>`;
+    });
+    document.getElementById("statusList").innerHTML = html;
+  }
+
+  function moveInspector() {
+    if (index >= assets.length) return;
+
+    const target = assets[index];
+
+    // Move inspector to asset
+    inspector.setLatLng([target.lat, target.lng]);
+    map.panTo([target.lat, target.lng]);
+
+    // Mark as in progress
+    target.status = "inprogress";
+    target.marker.setStyle({ color: 'orange' });
+
+    updateDashboard();
+
+    setTimeout(() => {
+      // Mark as completed
+      target.status = "completed";
+      target.marker.setStyle({ color: 'green' });
+
+      updateDashboard();
+
+      index++;
+      setTimeout(moveInspector, 2000);
+    }, 3000);
+  }
+
+  updateDashboard();
+
+  // Start simulation
+  setTimeout(moveInspector, 2000);
+
+</script>
+
+</body>
+</html>
